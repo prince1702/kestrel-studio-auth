@@ -1,0 +1,234 @@
+<!DOCTYPE html>
+<html lang="en" class="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Aura — Kestrel Studio</title>
+  <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+  <script id="tailwind-config">
+    /** @type {import('tailwindcss').Config} */
+    globalThis.tailwind = globalThis.tailwind || {};
+    globalThis.tailwind.config = {
+      darkMode: 'class',
+      theme: {
+        extend: {
+          colors: {
+            'accent': '#E07A5F',
+            'light-shadow': '#000000',
+            'dark-primary': '#90D0E5',
+            'dark-on-primary': '#003642',
+            'dark-primary-container': '#0F5C6E',
+            'dark-on-primary-container': '#93D2E7',
+            'dark-surface': '#0F1415',
+            'dark-surface-container-lowest': '#0A0F10',
+            'dark-surface-container-low': '#181C1D',
+            'dark-surface-container': '#1C2021',
+            'dark-surface-container-high': '#262B2C',
+            'dark-on-surface': '#DFE3E4',
+            'dark-on-surface-variant': '#BFC8CC',
+            'dark-outline-variant': '#40484B',
+          },
+          borderRadius: {
+            'sm': '8px',
+            'DEFAULT': '12px',
+            'md': '16px',
+            'lg': '20px',
+            'xl': '24px',
+            'full': '9999px',
+          },
+          fontFamily: {
+            'headline': ['"Instrument Serif"', 'Georgia', 'serif'],
+            'body': ['"Instrument Sans"', 'system-ui', 'sans-serif'],
+            'label': ['"Instrument Sans"', 'system-ui', 'sans-serif'],
+          },
+          fontSize: {
+            'body-sm': ['13px', { lineHeight: '19px', letterSpacing: '0px', fontWeight: '400' }],
+            'label-md': ['12px', { lineHeight: '16px', letterSpacing: '0.2px', fontWeight: '500' }],
+            'label-sm': ['11px', { lineHeight: '16px', letterSpacing: '0.4px', fontWeight: '500' }],
+          },
+          transitionDuration: {
+            'surface-enter': '240ms',
+          },
+          transitionTimingFunction: {
+            'surface-enter': 'cubic-bezier(0.2, 0, 0, 1)',
+          },
+        },
+      },
+    };
+  </script>
+  <link href="https://fonts.googleapis.com/css2?family=Instrument+Sans:wght@400;500;600;700&family=Instrument+Serif:ital@0;1&display=swap" rel="stylesheet" />
+  <style>
+    @keyframes orb-levitate {
+      0%, 100% { transform: translateY(0px); }
+      50% { transform: translateY(-10px); }
+    }
+    @keyframes orbit-spin {
+      from { transform: rotate(0deg); }
+      to { transform: rotate(360deg); }
+    }
+    @keyframes aura-breathe {
+      0%, 100% { transform: scale(0.96); opacity: 0.45; }
+      50% { transform: scale(1.06); opacity: 0.72; }
+    }
+    @keyframes shadow-float {
+      0%, 100% { transform: scale(1); opacity: 0.45; }
+      50% { transform: scale(0.84); opacity: 0.25; }
+    }
+    .animate-orb-levitate {
+      animation: orb-levitate 3.8s ease-in-out infinite;
+    }
+    .animate-orbit-spin {
+      animation: orbit-spin 12s linear infinite;
+      transform-box: fill-box;
+      transform-origin: center;
+    }
+    .animate-aura-breathe {
+      animation: aura-breathe 4s ease-in-out infinite;
+      transform-box: fill-box;
+      transform-origin: center;
+    }
+    .animate-shadow-float {
+      animation: shadow-float 3.8s ease-in-out infinite;
+    }
+    .stage-grid {
+      background-image: radial-gradient(rgba(144, 208, 229, 0.14) 1px, transparent 1px);
+      background-size: 22px 22px;
+    }
+    @media (prefers-reduced-motion: reduce) {
+      .animate-orb-levitate,
+      .animate-orbit-spin,
+      .animate-aura-breathe,
+      .animate-shadow-float {
+        animation: none !important;
+      }
+    }
+  </style>
+</head>
+<body class="bg-dark-surface text-dark-on-surface font-body antialiased m-0 p-0 overflow-x-hidden">
+  <div id="orb-stage" class="relative w-full min-h-screen bg-dark-surface stage-grid overflow-hidden flex flex-col items-center justify-center p-4 sm:p-6 select-none">
+    <!-- Ambient Cursor Glow -->
+    <div id="cursor-glow" class="pointer-events-none absolute inset-0 opacity-0 transition-opacity duration-surface-enter" style="background: radial-gradient(280px circle at 50% 50%, rgba(144, 208, 229, 0.16), transparent 70%);"></div>
+
+    <!-- Top Status & Session Bar -->
+    <header class="absolute top-4 left-4 right-4 sm:top-6 sm:left-6 sm:right-6 flex flex-wrap items-center justify-between gap-3 z-20">
+      <div class="flex items-center gap-2.5 pointer-events-none">
+        <div class="inline-flex items-center gap-2 px-3 py-1.5 rounded-full bg-dark-surface-container/90 border border-dark-outline-variant/60 backdrop-blur-sm">
+          <span class="w-2 h-2 rounded-full bg-accent"></span>
+          <span id="gaze-label" class="font-body text-label-md text-dark-on-surface">Move cursor anywhere</span>
+        </div>
+        <span class="hidden sm:inline-flex px-2.5 py-1 rounded-full bg-dark-surface-container-low/90 text-dark-primary font-label text-label-sm border border-dark-outline-variant/50">
+          Aura
+        </span>
+      </div>
+
+      <div class="flex items-center gap-2">
+        <span id="session-user-email" class="hidden sm:inline-flex items-center px-3 py-1.5 rounded-full bg-dark-surface-container-low/90 border border-dark-outline-variant/50 text-label-md text-dark-on-surface-variant max-w-[220px] truncate">
+          claire@kestrelstudio.co
+        </span>
+        <button
+          type="button"
+          id="signout-btn"
+          class="px-3.5 py-1.5 rounded-full bg-dark-surface-container/90 hover:bg-dark-surface-container-high border border-dark-outline-variant/60 text-label-md text-dark-on-surface transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-dark-primary"
+        >
+          Sign out
+        </button>
+      </div>
+    </header>
+
+    <!-- Sleek Floating Prompt Pill (toggles on click) -->
+    <div id="orb-bubble" class="relative z-10 mb-4 px-4 py-2 rounded-full bg-dark-surface-container border border-dark-outline-variant/70 shadow-lg opacity-0 translate-y-2 pointer-events-none transition-all duration-surface-enter ease-surface-enter max-w-[90vw]">
+      <p id="orb-bubble-text" class="font-body text-body-sm text-dark-on-surface text-center">
+        Following your cursor — click to pulse
+      </p>
+    </div>
+
+    <!-- Floating Sleek Orb Companion -->
+    <button id="floating-orb-btn" type="button" aria-label="Interactive floating AI orb" class="relative z-10 focus:outline-none cursor-pointer bg-transparent border-0 p-0">
+      <div id="orb-magnetic" style="transform-origin: center;">
+        <div class="animate-orb-levitate">
+          <svg id="orb-svg" class="w-40 h-40 sm:w-44 sm:h-44 overflow-visible" viewBox="0 0 164 164" fill="none" xmlns="http://www.w3.org/2000/svg">
+            <defs>
+              <!-- Outer Ambient Aura -->
+              <radialGradient id="auraGrad" cx="50%" cy="50%" r="50%">
+                <stop offset="0%" stop-color="#90D0E5" stop-opacity="0.38"></stop>
+                <stop offset="60%" stop-color="#0F5C6E" stop-opacity="0.16"></stop>
+                <stop offset="100%" stop-color="#0F1415" stop-opacity="0"></stop>
+              </radialGradient>
+
+              <!-- 3D Sphere Base -->
+              <radialGradient id="sphereGrad" cx="38%" cy="32%" r="68%">
+                <stop offset="0%" stop-color="#296D80"></stop>
+                <stop offset="45%" stop-color="#0B3642"></stop>
+                <stop offset="100%" stop-color="#06161B"></stop>
+              </radialGradient>
+
+              <!-- Warm Inner Energy Core -->
+              <radialGradient id="coreGrad" cx="50%" cy="50%" r="50%">
+                <stop offset="0%" stop-color="#E07A5F" stop-opacity="0.45"></stop>
+                <stop offset="55%" stop-color="#90D0E5" stop-opacity="0.18"></stop>
+                <stop offset="100%" stop-color="#06161B" stop-opacity="0"></stop>
+              </radialGradient>
+
+              <!-- Glass Rim Highlight -->
+              <linearGradient id="glassRim" x1="28" y1="26" x2="136" y2="138" gradientUnits="userSpaceOnUse">
+                <stop offset="0%" stop-color="#90D0E5" stop-opacity="0.75"></stop>
+                <stop offset="50%" stop-color="#206679" stop-opacity="0.25"></stop>
+                <stop offset="100%" stop-color="#E07A5F" stop-opacity="0.45"></stop>
+              </linearGradient>
+
+              <!-- Clip inside the orb -->
+              <clipPath id="orbClip">
+                <circle cx="82" cy="82" r="52"></circle>
+              </clipPath>
+            </defs>
+
+            <!-- Soft Breathing Aura Halo -->
+            <circle cx="82" cy="82" r="78" fill="url(#auraGrad)" class="animate-aura-breathe"></circle>
+
+            <!-- Click Pulse Ring -->
+            <circle id="pulse-ring" cx="82" cy="82" r="54" stroke="#90D0E5" stroke-width="2" opacity="0" style="transform-box: fill-box; transform-origin: center;"></circle>
+
+            <!-- Subtle Rotating Orbital Arc -->
+            <g class="animate-orbit-spin">
+              <circle cx="82" cy="82" r="63" stroke="#90D0E5" stroke-opacity="0.22" stroke-width="1.25" stroke-dasharray="48 110 18 110" stroke-linecap="round"></circle>
+            </g>
+
+            <!-- Main Glass Sphere -->
+            <g id="orb-shell" style="transform-box: fill-box; transform-origin: center;">
+              <circle cx="82" cy="82" r="52" fill="url(#sphereGrad)"></circle>
+
+              <!-- Clipped Internal Parallax Layers -->
+              <g clip-path="url(#orbClip)">
+                <!-- Deep Inner Energy Core -->
+                <circle id="orb-core" cx="82" cy="88" r="42" fill="url(#coreGrad)" style="transform-box: fill-box; transform-origin: center;"></circle>
+
+                <!-- Sleek Luminous Eyes -->
+                <g id="orb-eyes" style="transform-box: fill-box; transform-origin: center;">
+                  <rect id="eye-left" x="62" y="72" width="11" height="20" rx="5.5" fill="#B2EBFF" style="transform-box: fill-box; transform-origin: center;"></rect>
+                  <rect id="eye-right" x="91" y="72" width="11" height="20" rx="5.5" fill="#B2EBFF" style="transform-box: fill-box; transform-origin: center;"></rect>
+                </g>
+
+                <!-- Top Specular Glass Reflection -->
+                <ellipse id="orb-glare" cx="68" cy="49" rx="24" ry="11" transform="rotate(-18 68 49)" fill="#FFFFFF" opacity="0.14" style="transform-box: fill-box; transform-origin: center;"></ellipse>
+              </g>
+
+              <!-- Crisp Rim Stroke -->
+              <circle cx="82" cy="82" r="51.25" stroke="url(#glassRim)" stroke-width="1.5"></circle>
+            </g>
+          </svg>
+        </div>
+      </div>
+
+      <!-- Ground Shadow -->
+      <div class="mx-auto mt-1 w-24 h-3 rounded-full bg-light-shadow animate-shadow-float blur-[4px]"></div>
+    </button>
+
+    <!-- Bottom Hint -->
+    <p class="relative z-10 mt-4 font-body text-body-sm text-dark-on-surface-variant pointer-events-none text-center">
+      Hover or drag anywhere to guide its gaze • Click to pulse
+    </p>
+  </div>
+
+  <script src="workspace.js"></script>
+</body>
+</html>
