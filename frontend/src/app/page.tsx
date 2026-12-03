@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
-import { sendEchoMessage } from "@/lib/api";
+import { ApiError, ChatHistoryItem, streamChatMessage } from "@/lib/api";
 
 interface ChatMsg {
   id: number;
@@ -16,20 +16,6 @@ const QUICK_CHIPS = [
   { label: "Cursor tracking", prompt: "How does cursor tracking work?" },
   { label: "Sign-in help", prompt: "Help me sign in" },
 ];
-
-function getLocalAuraReply(promptText: string): string {
-  const q = promptText.toLowerCase();
-  if (q.includes("cursor") || q.includes("track") || q.includes("work")) {
-    return "My eyes, inner core, and the aurora waves behind me all track your pointer coordinates in real time with smooth spring easing.";
-  }
-  if (q.includes("sign") || q.includes("login") || q.includes("password")) {
-    return "You can sign in with your work email, Google Workspace, or a device passkey—or click Sign in at the top right.";
-  }
-  if (q.includes("can you do") || q.includes("help")) {
-    return "I can answer questions about your workspace, guide you through sign-in, and keep an eye on wherever your cursor surfs.";
-  }
-  return `Got it—"${promptText}". Ask about workspace sign-in, passkeys, or try sweeping your cursor across the waves!`;
-}
 
 export default function AuraFloatingBotPage() {
   const stageRef = useRef<HTMLDivElement>(null);
@@ -58,6 +44,7 @@ export default function AuraFloatingBotPage() {
     },
   ]);
   const msgSeqRef = useRef(2);
+  const isSendingRef = useRef(false);
 
   function triggerPulse() {
     const ring = pulseRingRef.current;
@@ -369,7 +356,16 @@ export default function AuraFloatingBotPage() {
 
   async function sendUserMessage(rawText: string) {
     const trimmed = rawText.trim();
-    if (!trimmed) return;
+    if (!trimmed || isSendingRef.current) return;
+
+    isSendingRef.current = true;
+    const history: ChatHistoryItem[] = messages
+      .filter((m) => !m.pending && m.text.trim().length > 0)
+      .slice(-20)
+      .map((m) => ({
+        role: m.isUser ? "user" : "assistant",
+        content: m.text,
+      }));
 
     const userId = msgSeqRef.current++;
     const thinkingId = msgSeqRef.current++;
@@ -381,20 +377,51 @@ export default function AuraFloatingBotPage() {
     ]);
     triggerPulse();
 
-    let replyText = getLocalAuraReply(trimmed);
+    let streamedText = "";
+    let providerNotice = "";
     try {
-      const res = await sendEchoMessage(trimmed, "surf");
-      replyText = res.reply;
-    } catch {
-      // Fall back cleanly to Aura's local reply if backend is offline
-    }
+      await streamChatMessage(trimmed, history, {
+        onMeta: (meta) => {
+          if (meta.fallbackUsed) {
+            providerNotice = `[${meta.selectedProvider} -> ${meta.actualProvider} (${meta.model})${meta.fallbackReason ? `: ${meta.fallbackReason}` : ""}]\n\n`;
+          } else if (meta.selectedProvider === "auto") {
+            providerNotice = `[${meta.selectedProvider} -> ${meta.actualProvider} (${meta.model})]\n\n`;
+          }
+        },
+        onDelta: (chunk) => {
+          streamedText += chunk;
+          const nextText = providerNotice + streamedText;
+          setMessages((prev) =>
+            prev.map((m) =>
+              m.id === thinkingId ? { ...m, text: nextText, pending: false } : m
+            )
+          );
+        },
+      });
 
-    setMessages((prev) =>
-      prev.map((m) =>
-        m.id === thinkingId ? { ...m, text: replyText, pending: false } : m
-      )
-    );
-    triggerPulse();
+      if (!streamedText) {
+        setMessages((prev) =>
+          prev.map((m) =>
+            m.id === thinkingId
+              ? { ...m, text: "No response received from AI.", pending: false }
+              : m
+          )
+        );
+      }
+    } catch (err) {
+      const errorText =
+        err instanceof ApiError
+          ? err.message
+          : "Unable to get a response from Aura right now.";
+      setMessages((prev) =>
+        prev.map((m) =>
+          m.id === thinkingId ? { ...m, text: errorText, pending: false } : m
+        )
+      );
+    } finally {
+      isSendingRef.current = false;
+      triggerPulse();
+    }
   }
 
   return (
