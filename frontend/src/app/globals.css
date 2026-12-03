@@ -1,26 +1,121 @@
 @import "tailwindcss";
 
-:root {
-  --background: #ffffff;
-  --foreground: #171717;
-}
-
 @theme inline {
-  --color-background: var(--background);
-  --color-foreground: var(--foreground);
-  --font-sans: ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
-  --font-mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+  --color-accent: #E07A5F;
+  --color-light-primary: #004352;
+  --color-light-on-primary: #FFFFFF;
+  --color-light-primary-container: #0F5C6E;
+  --color-light-on-primary-container: #93D2E7;
+  --color-light-surface: #F6FAFB;
+  --color-light-surface-container-lowest: #FFFFFF;
+  --color-light-surface-container-low: #F0F4F5;
+  --color-light-surface-container: #EAEFF0;
+  --color-light-on-surface: #181C1D;
+  --color-light-on-surface-variant: #40484B;
+  --color-light-outline-variant: #BFC8CC;
+  --color-light-error: #BA1A1A;
+  --color-light-shadow: #000000;
+
+  --color-dark-primary: #90D0E5;
+  --color-dark-on-primary: #003642;
+  --color-dark-primary-container: #0F5C6E;
+  --color-dark-on-primary-container: #93D2E7;
+  --color-dark-surface: #0F1415;
+  --color-dark-surface-container-lowest: #0A0F10;
+  --color-dark-surface-container-low: #181C1D;
+  --color-dark-surface-container: #1C2021;
+  --color-dark-surface-container-high: #262B2C;
+  --color-dark-surface-container-highest: #313637;
+  --color-dark-on-surface: #DFE3E4;
+  --color-dark-on-surface-variant: #BFC8CC;
+  --color-dark-outline: #899296;
+  --color-dark-outline-variant: #40484B;
+  --color-dark-inverse-primary: #206679;
+
+  --font-display: "Instrument Serif", Georgia, serif;
+  --font-headline: "Instrument Serif", Georgia, serif;
+  --font-body: "Instrument Sans", ui-sans-serif, system-ui, sans-serif;
+  --font-label: "Instrument Sans", ui-sans-serif, system-ui, sans-serif;
+  --font-mono: "Spline Sans Mono", ui-monospace, monospace;
 }
 
-@media (prefers-color-scheme: dark) {
-  :root {
-    --background: #0a0a0a;
-    --foreground: #ededed;
+.material-symbols-outlined {
+  display: inline-block;
+  width: 1em;
+  height: 1em;
+  line-height: 1 !important;
+  box-sizing: content-box;
+  overflow: hidden;
+  white-space: nowrap;
+  direction: ltr;
+  vertical-align: middle;
+}
+
+@keyframes orb-levitate {
+  0%, 100% {
+    transform: translateY(0px);
+  }
+  50% {
+    transform: translateY(-10px);
   }
 }
 
-body {
-  background: var(--background);
-  color: var(--foreground);
-  font-family: var(--font-sans);
+@keyframes orbit-spin {
+  from {
+    transform: rotate(0deg);
+  }
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+@keyframes aura-breathe {
+  0%, 100% {
+    transform: scale(0.96);
+    opacity: 0.45;
+  }
+  50% {
+    transform: scale(1.06);
+    opacity: 0.72;
+  }
+}
+
+@keyframes shadow-float {
+  0%, 100% {
+    transform: scale(1);
+    opacity: 0.45;
+  }
+  50% {
+    transform: scale(0.84);
+    opacity: 0.25;
+  }
+}
+
+.animate-orb-levitate {
+  animation: orb-levitate 3.8s ease-in-out infinite;
+}
+
+.animate-orbit-spin {
+  animation: orbit-spin 12s linear infinite;
+  transform-box: fill-box;
+  transform-origin: center;
+}
+
+.animate-aura-breathe {
+  animation: aura-breathe 4s ease-in-out infinite;
+  transform-box: fill-box;
+  transform-origin: center;
+}
+
+.animate-shadow-float {
+  animation: shadow-float 3.8s ease-in-out infinite;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .animate-orb-levitate,
+  .animate-orbit-spin,
+  .animate-aura-breathe,
+  .animate-shadow-float {
+    animation: none !important;
+  }
 }
