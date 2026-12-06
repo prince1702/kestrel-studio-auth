@@ -22,7 +22,40 @@ export interface ChatHistoryItem {
   content: string;
 }
 
+export interface UserSession {
+  user_id: string;
+  email: string;
+  display_name: string;
+  token: string;
+}
+
+export interface ConversationSummary {
+  id: string;
+  owner_id: string;
+  title: string;
+  provider: string;
+  model?: string | null;
+  message_count: number;
+  created_at: string;
+  updated_at: string;
+}
+
+export interface PersistedMessage {
+  id: string;
+  conversation_id: string;
+  role: "user" | "assistant";
+  content: string;
+  provider?: string | null;
+  model?: string | null;
+  created_at: string;
+}
+
+export interface ConversationDetail extends ConversationSummary {
+  messages: PersistedMessage[];
+}
+
 export interface StreamMeta {
+  conversationId?: string | null;
   selectedProvider: ProviderChoice;
   actualProvider: "openai" | "ollama";
   model: string;
@@ -35,6 +68,7 @@ export interface StreamChatCallbacks {
   onDelta: (text: string) => void;
   onDone?: (meta: StreamMeta & { persisted: boolean }) => void;
   signal?: AbortSignal;
+  conversationId?: string | null;
   provider?: ProviderChoice;
   model?: string;
 }
@@ -59,6 +93,7 @@ async function request<T>(path: string, init?: RequestInit): Promise<T> {
   try {
     response = await fetch(`${API_BASE_URL}${path}`, {
       ...init,
+      credentials: "include",
       headers: {
         "Content-Type": "application/json",
         ...(init?.headers ?? {}),
@@ -88,6 +123,64 @@ export async function fetchHealth(): Promise<HealthResponse> {
   return request<HealthResponse>("/api/v1/health");
 }
 
+export async function loginSession(
+  email: string,
+  displayName?: string,
+  authProvider: "email" | "google" | "passkey" = "email"
+): Promise<UserSession> {
+  return request<UserSession>("/api/v1/auth/login", {
+    method: "POST",
+    body: JSON.stringify({
+      email,
+      ...(displayName ? { display_name: displayName } : {}),
+      auth_provider: authProvider,
+    }),
+  });
+}
+
+export async function logoutSession(): Promise<{ ok: boolean }> {
+  return request<{ ok: boolean }>("/api/v1/auth/logout", {
+    method: "POST",
+  });
+}
+
+export async function listConversations(): Promise<ConversationSummary[]> {
+  return request<ConversationSummary[]>("/api/v1/conversations");
+}
+
+export async function createConversation(
+  title = "New conversation"
+): Promise<ConversationSummary> {
+  return request<ConversationSummary>("/api/v1/conversations", {
+    method: "POST",
+    body: JSON.stringify({ title }),
+  });
+}
+
+export async function getConversation(
+  conversationId: string
+): Promise<ConversationDetail> {
+  return request<ConversationDetail>(`/api/v1/conversations/${conversationId}`);
+}
+
+export async function renameConversation(
+  conversationId: string,
+  title: string
+): Promise<ConversationSummary> {
+  return request<ConversationSummary>(`/api/v1/conversations/${conversationId}`, {
+    method: "PATCH",
+    body: JSON.stringify({ title }),
+  });
+}
+
+export async function deleteConversation(
+  conversationId: string
+): Promise<{ deleted: boolean }> {
+  return request<{ deleted: boolean }>(`/api/v1/conversations/${conversationId}`, {
+    method: "DELETE",
+  });
+}
+
 export async function sendEchoMessage(
   message: string,
   mode: AgentMode
@@ -100,6 +193,8 @@ export async function sendEchoMessage(
 
 function parseMeta(parsed: Record<string, unknown>): StreamMeta {
   return {
+    conversationId:
+      typeof parsed.conversation_id === "string" ? parsed.conversation_id : null,
     selectedProvider:
       parsed.selected_provider === "openai" ||
       parsed.selected_provider === "ollama"
@@ -122,6 +217,7 @@ export async function streamChatMessage(
   try {
     response = await fetch(`${API_BASE_URL}/api/v1/chat/stream`, {
       method: "POST",
+      credentials: "include",
       headers: {
         "Content-Type": "application/json",
         Accept: "text/event-stream",
@@ -129,6 +225,9 @@ export async function streamChatMessage(
       body: JSON.stringify({
         message,
         history,
+        ...(callbacks.conversationId
+          ? { conversation_id: callbacks.conversationId }
+          : {}),
         ...(callbacks.provider ? { provider: callbacks.provider } : {}),
         ...(callbacks.model ? { model: callbacks.model } : {}),
       }),

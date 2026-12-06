@@ -45,6 +45,7 @@ class ChatRequest(BaseModel):
 
     message: str = Field(..., min_length=1, max_length=4000)
     history: List[ChatHistoryItem] = Field(default_factory=list, max_length=30)
+    conversation_id: Optional[str] = Field(default=None, max_length=64)
     provider: Optional[ProviderChoice] = None
     model: Optional[str] = Field(default=None, max_length=64)
 
@@ -61,6 +62,7 @@ class ChatResponse(BaseModel):
     """Non-streaming AI chat response with explicit provider transparency."""
 
     reply: str
+    conversation_id: Optional[str] = None
     model: str
     selected_provider: ProviderChoice
     actual_provider: ActualProvider

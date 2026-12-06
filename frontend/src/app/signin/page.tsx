@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
+import { ApiError, loginSession } from "@/lib/api";
 
 export default function SignInPage() {
   const router = useRouter();
@@ -15,6 +16,27 @@ export default function SignInPage() {
     null
   );
 
+  async function completeLogin(
+    targetEmail: string,
+    authProvider: "email" | "google" | "passkey",
+    successMsg: string,
+    icon: string
+  ) {
+    try {
+      await loginSession(targetEmail, undefined, authProvider);
+      setFeedback({ text: successMsg, icon });
+      window.setTimeout(() => router.push("/"), 400);
+    } catch (err) {
+      setFeedback({
+        text:
+          err instanceof ApiError
+            ? err.message
+            : "Unable to sign in right now.",
+        icon: "error",
+      });
+    }
+  }
+
   function handleSubmit(e: React.FormEvent<HTMLFormElement>) {
     e.preventDefault();
     const validEmail = /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email.trim());
@@ -23,11 +45,12 @@ export default function SignInPage() {
     setPasswordError(!validPw);
 
     if (validEmail && validPw) {
-      setFeedback({
-        text: `Signed in as ${email.trim()}. Opening Aura...`,
-        icon: "check_circle",
-      });
-      window.setTimeout(() => router.push("/"), 500);
+      void completeLogin(
+        email.trim(),
+        "email",
+        `Signed in as ${email.trim()}. Opening Aura...`,
+        "check_circle"
+      );
     }
   }
 
@@ -105,11 +128,12 @@ export default function SignInPage() {
                 <button
                   type="button"
                   onClick={() => {
-                    setFeedback({
-                      text: "Signed in with Google Workspace. Opening Aura...",
-                      icon: "verified_user",
-                    });
-                    window.setTimeout(() => router.push("/"), 500);
+                    void completeLogin(
+                      email.trim() || "claire@kestrelstudio.co",
+                      "google",
+                      "Signed in with Google Workspace. Opening Aura...",
+                      "verified_user"
+                    );
                   }}
                   className="inline-flex items-center justify-center gap-2 px-4 py-3 rounded-[12px] bg-light-surface-container-lowest text-light-on-surface border border-light-outline-variant hover:bg-light-surface-container-low font-label text-[14px] font-medium cursor-pointer transition-colors"
                 >
@@ -118,11 +142,12 @@ export default function SignInPage() {
                 <button
                   type="button"
                   onClick={() => {
-                    setFeedback({
-                      text: "Device passkey verified. Opening Aura...",
-                      icon: "passkey",
-                    });
-                    window.setTimeout(() => router.push("/"), 500);
+                    void completeLogin(
+                      email.trim() || "claire@kestrelstudio.co",
+                      "passkey",
+                      "Device passkey verified. Opening Aura...",
+                      "passkey"
+                    );
                   }}
                   className="inline-flex items-center justify-center gap-2 px-4 py-3 rounded-[12px] bg-light-surface-container-low text-light-on-surface hover:bg-light-surface-container border border-light-outline-variant/60 font-label text-[14px] font-medium cursor-pointer transition-colors"
                 >

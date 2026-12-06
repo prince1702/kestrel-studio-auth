@@ -7,6 +7,7 @@ from motor.motor_asyncio import AsyncIOMotorClient, AsyncIOMotorDatabase
 
 from app.core.config import Settings
 from app.core.exceptions import DatabaseUnavailableError
+from app.db.indexes import ensure_indexes
 
 logger = logging.getLogger("kestrel.db")
 
@@ -31,6 +32,7 @@ class MongoManager:
         try:
             self.client = AsyncIOMotorClient(uri, serverSelectionTimeoutMS=4000)
             await self.client.admin.command("ping")
+            await ensure_indexes(self.client[self.db_name])
             self.last_error = None
             logger.info("Connected to MongoDB Atlas database '%s'.", self.db_name)
         except Exception as exc:

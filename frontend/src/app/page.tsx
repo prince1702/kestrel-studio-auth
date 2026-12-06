@@ -2,7 +2,13 @@
 
 import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
-import { ApiError, ChatHistoryItem, streamChatMessage } from "@/lib/api";
+import {
+  ApiError,
+  ChatHistoryItem,
+  getConversation,
+  listConversations,
+  streamChatMessage,
+} from "@/lib/api";
 
 interface ChatMsg {
   id: number;
@@ -45,6 +51,7 @@ export default function AuraFloatingBotPage() {
   ]);
   const msgSeqRef = useRef(2);
   const isSendingRef = useRef(false);
+  const conversationIdRef = useRef<string | null>(null);
 
   function triggerPulse() {
     const ring = pulseRingRef.current;
@@ -349,6 +356,33 @@ export default function AuraFloatingBotPage() {
   }, []);
 
   useEffect(() => {
+    let active = true;
+    listConversations()
+      .then((convs) => {
+        if (!active || convs.length === 0) return;
+        const latest = convs[0];
+        conversationIdRef.current = latest.id;
+        return getConversation(latest.id);
+      })
+      .then((detail) => {
+        if (!active || !detail || detail.messages.length === 0) return;
+        setMessages(
+          detail.messages.map((m) => ({
+            id: msgSeqRef.current++,
+            text: m.content,
+            isUser: m.role === "user",
+          }))
+        );
+      })
+      .catch(() => {
+        // Unauthenticated or DB unavailable: keep default Aura greeting
+      });
+    return () => {
+      active = false;
+    };
+  }, []);
+
+  useEffect(() => {
     if (chatMessagesRef.current) {
       chatMessagesRef.current.scrollTop = chatMessagesRef.current.scrollHeight;
     }
@@ -381,7 +415,11 @@ export default function AuraFloatingBotPage() {
     let providerNotice = "";
     try {
       await streamChatMessage(trimmed, history, {
+        conversationId: conversationIdRef.current,
         onMeta: (meta) => {
+          if (meta.conversationId) {
+            conversationIdRef.current = meta.conversationId;
+          }
           if (meta.fallbackUsed) {
             providerNotice = `[${meta.selectedProvider} -> ${meta.actualProvider} (${meta.model})${meta.fallbackReason ? `: ${meta.fallbackReason}` : ""}]\n\n`;
           } else if (meta.selectedProvider === "auto") {

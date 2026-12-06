@@ -21,6 +21,11 @@ class Settings(BaseSettings):
     mongodb_uri: str = ""
     mongodb_db_name: str = "kestrel_ai"
 
+    # Auth & Session Signing
+    auth_secret_key: str = "kestrel-dev-secret-change-in-production"
+    auth_cookie_name: str = "kestrel_session"
+    auth_token_ttl_seconds: int = 60 * 60 * 24 * 7
+
     # Hybrid AI Provider Settings
     ai_provider: Literal["auto", "openai", "ollama"] = "auto"
     ai_auto_priority: str = "openai,ollama"

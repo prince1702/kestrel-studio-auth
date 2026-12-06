@@ -11,7 +11,7 @@ Kestrel AI now supports three provider modes via a modular backend architecture:
 3. **Automatic Provider Selection (`auto`)** — Evaluates providers in configured priority order (`AI_AUTO_PRIORITY`, default `openai,ollama`), selects the first available provider, and explicitly reports `selected_provider`, `actual_provider`, `fallback_used`, and `fallback_reason`.
 
 ---
-
+  
 ## Backend Changes (`backend/`)
 
 ### 1. Configuration & Environment Variables
